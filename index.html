@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream P2P</title>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #0f1117;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 20px;
+}
+main { max-width: 1100px; margin: auto; }
+h1 { color: #818cf8; }
+.panel {
+  background: #1b1e29;
+  padding: 20px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+button, input, select {
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 15px;
+}
+button {
+  background: #6366f1;
+  color: white;
+  cursor: pointer;
+}
+button:disabled { opacity: .4; }
+input, select {
+  background: #303443;
+  color: white;
+}
+video {
+  width: 100%;
+  max-height: 75vh;
+  background: #000;
+  border-radius: 12px;
+}
+#status { color: #86efac; }
+#invite { width: 100%; margin-top: 10px; }
+.danger { background: #dc2626; }
+</style>
+</head>
+<body>
+<main>
+<h1>Stream P2P</h1>
+<p>Compartilhamento de tela direto entre dispositivos.</p>
+
+<div class="panel">
+  <h2>Transmitir tela</h2>
+  <div class="controls">
+    <select id="resolution">
+      <option value="720">720p</option>
+      <option value="1080" selected>1080p</option>
+      <option value="1440">1440p</option>
+      <option value="2160">4K</option>
+    </select>
+    <select id="fps">
+      <option value="30">30 FPS</option>
+      <option value="60" selected>60 FPS</option>
+    </select>
+    <label>
+      <input type="checkbox" id="audio" checked>
+      Compartilhar áudio
+    </label>
+    <button id="start">Iniciar transmissão</button>
+    <button id="stop" class="danger" disabled>
+      Encerrar
+    </button>
+  </div>
+  <input id="invite" readonly placeholder="Link de convite">
+  <p>
+    <button id="copy">Copiar convite</button>
+    Espectadores: <strong id="count">0</strong>
+  </p>
+</div>
+
+<div class="panel">
+  <h2>Assistir transmissão</h2>
+  <div class="controls">
+    <input id="room" placeholder="Código da sala">
+    <button id="watch">Conectar</button>
+    <button id="full">Tela cheia</button>
+  </div>
+</div>
+
+<div class="panel">
+  <p id="status">Aguardando conexão...</p>
+  <video id="video" autoplay playsinline controls></video>
+</div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const video = $("video");
+
+let peer = null;
+let stream = null;
+let calls = new Map();
+let viewerCall = null;
+let connection = null;
+
+function status(message) {
+  $("status").textContent = message;
+}
+
+function updateCount() {
+  $("count").textContent = calls.size;
+}
+
+function reset() {
+  if (viewerCall) viewerCall.close();
+  if (connection) connection.close();
+
+  for (const call of calls.values()) {
+    call.close();
+  }
+
+  calls.clear();
+
+  if (peer) peer.destroy();
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+  }
+
+  peer = null;
+  stream = null;
+  viewerCall = null;
+  connection = null;
+
+  video.srcObject = null;
+  $("invite").value = "";
+  $("start").disabled = false;
+  $("watch").disabled = false;
+  $("stop").disabled = true;
+
+  updateCount();
+}
+
+function createPeer(id) {
+  const options = {
+    debug: 1,
+    config: {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    }
+  };
+
+  const p = id ? new Peer(id, options) : new Peer(options);
+
+  p.on("error", error => {
+    status("Erro: " + error.message);
+  });
+
+  return p;
+}
+
+$("start").onclick = async () => {
+  reset();
+
+  $("start").disabled = true;
+  $("watch").disabled = true;
+
+  try {
+    const height = Number($("resolution").value);
+    const fps = Number($("fps").value);
+
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: {
+        height: { ideal: height },
+        frameRate: { ideal: fps }
+      },
+      audio: $("audio").checked
+    });
+
+    video.muted = true;
+    video.srcObject = stream;
+
+    const roomId = crypto.randomUUID().replaceAll("-", "");
+    peer = createPeer(roomId);
+
+    peer.on("open", id => {
+      const url = new URL(location.href);
+      url.searchParams.set("room", id);
+
+      $("invite").value = url.toString();
+      $("room").value = id;
+      $("stop").disabled = false;
+
+      status("Transmitindo. Compartilhe o link.");
+    });
+
+    peer.on("connection", conn => {
+      conn.on("data", message => {
+        if (message !== "watch" || !stream) return;
+        if (calls.has(conn.peer)) return;
+
+        const call = peer.call(conn.peer, stream);
+        calls.set(conn.peer, call);
+        updateCount();
+
+        const remove = () => {
+          if (calls.get(conn.peer) === call) {
+            calls.delete(conn.peer);
+            updateCount();
+          }
+        };
+
+        call.on("close", remove);
+        call.on("error", remove);
+
+        conn.on("close", () => {
+          call.close();
+          remove();
+        });
+      });
+    });
+
+    stream.getVideoTracks()[0].onended = () => {
+      reset();
+      status("Transmissão encerrada.");
+    };
+
+  } catch (error) {
+    reset();
+    status("Não foi possível transmitir: " + error.message);
+  }
+};
+
+$("watch").onclick = () => {
+  const room = $("room").value.trim();
+  if (!room) {
+    status("Informe o código da sala.");
+    return;
+  }
+
+  reset();
+
+  $("start").disabled = true;
+  $("watch").disabled = true;
+  $("stop").disabled = false;
+
+  video.muted = false;
+  peer = createPeer();
+
+  status("Conectando à transmissão...");
+
+  peer.on("call", call => {
+    if (call.peer !== room) {
+      call.close();
+      return;
+    }
+
+    viewerCall = call;
+    call.answer();
+
+    call.on("stream", remoteStream => {
+      video.srcObject = remoteStream;
+      video.play().catch(() => {
+        status("Conectado. Pressione play para assistir.");
+      });
+      status("Conectado via WebRTC.");
+    });
+
+    call.on("close", () => {
+      reset();
+      status("Transmissão encerrada.");
+    });
+
+    call.on("error", error => {
+      status("Erro de transmissão: " + error.message);
+    });
+  });
+
+  peer.on("open", () => {
+    connection = peer.connect(room, { reliable: true });
+
+    connection.on("open", () => {
+      connection.send("watch");
+      status("Aguardando vídeo...");
+    });
+
+    connection.on("close", () => {
+      reset();
+      status("Conexão encerrada.");
+    });
+  });
+};
+
+$("stop").onclick = () => {
+  reset();
+  status("Conexão encerrada.");
+};
+
+$("copy").onclick = async () => {
+  if (!$("invite").value) return;
+  try {
+    await navigator.clipboard.writeText($("invite").value);
+    status("Link copiado!");
+  } catch {
+    $("invite").select();
+    status("Selecione e copie o link.");
+  }
+};
+
+$("full").onclick = () => {
+  if (video.requestFullscreen) {
+    video.requestFullscreen().catch(() => {});
+  }
+};
+
+const room = new URLSearchParams(location.search).get("room");
+if (room) {
+  $("room").value = room;
+  status("Sala encontrada. Clique em Conectar.");
+}
+
+window.addEventListener("pagehide", reset);
+</script>
+</body>
+</html>
