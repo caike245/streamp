@@ -1,338 +1,63 @@
-
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stream P2P</title>
-<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-<style>
-* { box-sizing: border-box; }
-body {
-  background: #0f1117;
-  color: #fff;
-  font-family: Arial, sans-serif;
-  margin: 0;
-  padding: 20px;
-}
-main { max-width: 1100px; margin: auto; }
-h1 { color: #818cf8; }
-.panel {
-  background: #1b1e29;
-  padding: 20px;
-  border-radius: 16px;
-  margin-bottom: 16px;
-}
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-button, input, select {
-  padding: 12px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 15px;
-}
-button {
-  background: #6366f1;
-  color: white;
-  cursor: pointer;
-}
-button:disabled { opacity: .4; }
-input, select {
-  background: #303443;
-  color: white;
-}
-video {
-  width: 100%;
-  max-height: 75vh;
-  background: #000;
-  border-radius: 12px;
-}
-#status { color: #86efac; }
-#invite { width: 100%; margin-top: 10px; }
-.danger { background: #dc2626; }
-</style>
+<!-- saved from url=(0111)file:///C:/Users/caike/Documents/Codex/2026-11-29/referenced-chatgpt-conversation-this-is-an/outputs/index.html -->
+<html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Stream P2P — sala de telas</title>
+  <script src="./Stream P2P — sala de telas_files/peerjs.min.js.download"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2b;--panel2:#182238;--line:#283650;--text:#edf3ff;--muted:#a0aec4;--accent:#8b9cff;--good:#55d6a0;--bad:#ff7285}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -30%,#25345a 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1500px;margin:auto;padding:28px clamp(14px,3vw,38px) 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:20px}.brand{display:flex;gap:12px;align-items:center}.logo{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:#8596ff;color:#11182a;font-size:22px;font-weight:900}.eyebrow{color:#9caefa;font-size:12px;text-transform:uppercase;letter-spacing:.14em}.top h1{font-size:clamp(24px,4vw,36px);margin:0;letter-spacing:-.04em}.status{color:var(--muted);font-size:13px}.status:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#68758e;margin-right:8px}.status.online:before{background:var(--good);box-shadow:0 0 10px #55d6a0}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:start}.stage,.panel{background:#111a2bdb;border:1px solid var(--line);border-radius:18px;box-shadow:0 15px 50px #0002}.stage{padding:16px;min-height:430px}.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.stage-head h2{font-size:16px;margin:0}.stage-actions{display:flex;gap:8px}.screen-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;align-items:stretch}.screen-list.focused{grid-template-columns:minmax(0,1fr) minmax(180px,25%)}.screen-list.focused .tile:not(.primary){min-height:120px}.empty{min-height:350px;display:grid;place-content:center;text-align:center;color:var(--muted);padding:30px}.empty .icon{font-size:42px;margin-bottom:12px}.empty strong{color:var(--text);font-size:18px}.empty p{max-width:410px;margin:8px auto 0}
+    .tile{position:relative;min-width:0;min-height:220px;background:#05070d;border:1px solid #2a3650;border-radius:14px;overflow:hidden}.tile.primary{grid-column:1/-1;min-height:min(60vh,650px);border-color:#8798ff}.screen-list.focused .tile.primary{grid-column:auto;grid-row:span 4;min-height:min(68vh,720px)}.tile video{width:100%;height:100%;min-height:inherit;max-height:75vh;object-fit:contain;display:block;background:#030407}.tile-meta{position:absolute;inset:auto 10px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}.tile-name{background:#07101cdd;border:1px solid #ffffff1c;padding:7px 10px;border-radius:9px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile-buttons{display:flex;gap:5px;pointer-events:auto}.tile-buttons button{padding:7px 9px;background:#111a2bdf}.badge{position:absolute;left:10px;top:10px;background:#8596ff;color:#0a1020;border-radius:7px;padding:4px 8px;font-size:11px;font-weight:800}.tile-placeholder{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);gap:6px}.tile-placeholder b{color:#fff}.sidebar{display:grid;gap:14px}.panel{padding:17px}.panel h2{font-size:15px;margin:0 0 12px}.field{display:grid;gap:6px;margin-bottom:11px}.field label,.hint{color:var(--muted);font-size:12px}.field input,.field select{width:100%;background:#0b1220;border:1px solid #2e3b54;border-radius:9px;color:var(--text);padding:10px 11px;font:inherit;outline:none}.field input:focus,.field select:focus{border-color:var(--accent)}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}button{border:1px solid transparent;border-radius:9px;padding:10px 12px;background:#8294ff;color:#0b1122;font:600 13px system-ui;cursor:pointer;transition:.15s}button:hover{filter:brightness(1.1);transform:translateY(-1px)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}.secondary{background:#202c43;color:var(--text);border-color:#34435d}.danger{background:#572735;color:#ffdce2;border-color:#8d3d50}.small{padding:7px 9px;font-size:12px}.divider{height:1px;background:var(--line);margin:14px 0}.stats{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.people{display:grid;gap:7px}.person{display:flex;align-items:center;gap:9px;padding:8px;border-radius:9px;background:#0b1220}.dot{width:8px;height:8px;background:var(--good);border-radius:50%;flex:0 0 auto}.person span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.tag{font-size:10px;color:#aab6ca}.hint{line-height:1.5;margin:10px 0 0}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:10px 15px;background:#26344e;border:1px solid #405374;border-radius:10px;box-shadow:0 8px 30px #0005;z-index:20;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}.hidden{display:none!important}
+    @media(max-width:900px){.workspace{grid-template-columns:1fr}.sidebar{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.stage{min-height:300px}.screen-list.focused{grid-template-columns:minmax(0,1fr) minmax(130px,30%)}}
+    @media(max-width:560px){main{padding:17px 12px 30px}.top{align-items:flex-start}.stage{padding:10px}.stage-head{align-items:flex-start}.screen-list,.screen-list.focused{grid-template-columns:1fr}.tile.primary,.screen-list.focused .tile.primary{grid-column:auto;grid-row:auto;min-height:48vh}.screen-list.focused .tile:not(.primary){min-height:200px}.empty{min-height:280px}.stage-actions{flex-direction:column}.sidebar{grid-template-columns:1fr}}
+  </style>
 </head>
 <body>
 <main>
-<h1>Stream P2P</h1>
-<p>Compartilhamento de tela direto entre dispositivos.</p>
-
-<div class="panel">
-  <h2>Transmitir tela</h2>
-  <div class="controls">
-    <select id="resolution">
-      <option value="720">720p</option>
-      <option value="1080" selected>1080p</option>
-      <option value="1440">1440p</option>
-      <option value="2160">4K</option>
-    </select>
-    <select id="fps">
-      <option value="30">30 FPS</option>
-      <option value="60" selected>60 FPS</option>
-    </select>
-    <label>
-      <input type="checkbox" id="audio" checked>
-      Compartilhar áudio
-    </label>
-    <button id="start">Iniciar transmissão</button>
-    <button id="stop" class="danger" disabled>
-      Encerrar
-    </button>
+  <header class="top"><div class="brand"><div class="logo">↗</div><div><div class="eyebrow">WebRTC · PeerJS</div><h1>Stream P2P</h1></div></div><div id="status" class="status">Desconectado</div></header>
+  <div class="workspace">
+    <section class="stage"><div class="stage-head"><h2>Telas da sala <span id="screenCount" class="tag">0</span></h2><div class="stage-actions"><button id="gridBtn" class="secondary small" title="Alternar grade">▦ Grade</button><button id="focusBtn" class="secondary small" title="Alternar tela principal">◫ Principal</button></div></div><div id="screens" class="screen-list"></div><div id="empty" class="empty"><div class="icon">▣</div><strong>Nenhuma tela ao vivo</strong><p>Crie ou entre em uma sala. Você pode assistir sem compartilhar sua própria tela.</p></div></section>
+    <aside class="sidebar">
+      <section class="panel"><h2>Sua identidade</h2><div class="field"><label for="name">Nome exibido</label><input id="name" maxlength="32" placeholder="Seu nome" autocomplete="name"></div><div class="field"><label for="room">Código da sala</label><input id="room" maxlength="40" placeholder="ex.: reuniao-equipe" autocomplete="off" spellcheck="false"></div><div class="row"><button id="joinBtn">Criar / entrar</button><button id="leaveBtn" class="secondary" disabled="">Sair</button></div><div class="divider"></div><div class="row"><button id="shareBtn" disabled="">▣ Compartilhar tela</button><button id="stopBtn" class="danger" disabled="">Parar</button></div><p class="hint">O mesmo código conecta as pessoas à mesma sala. Salas são públicas para quem conhece o código.</p></section>
+      <section class="panel"><h2>Qualidade de transmissão</h2><div class="row"><div class="field"><label for="resolution">Resolução</label><select id="resolution"><option value="720">Até 720p</option><option value="1080" selected="">Até 1080p</option><option value="1440">Até 1440p</option><option value="2160">Até 4K</option></select></div><div class="field"><label for="fps">Quadros por segundo</label><select id="fps"><option value="15">15 FPS</option><option value="30" selected="">30 FPS</option><option value="60">60 FPS</option></select></div></div><label class="hint"><input id="audio" type="checkbox"> Tentar compartilhar áudio do sistema</label><p class="hint">A disponibilidade de áudio e qualidade depende do navegador, sistema e tela escolhida.</p></section>
+      <section class="panel"><h2>Participantes <span id="peopleCount" class="tag">1</span></h2><div id="people" class="people"><div class="person"><i class="dot"></i><span>Participante</span><span class="tag">assistindo · você</span></div></div><div class="divider"></div><div class="stats"><span>Suas telas</span><span id="myState">Não transmitindo</span></div></section>
+    </aside>
   </div>
-  <input id="invite" readonly placeholder="Link de convite">
-  <p>
-    <button id="copy">Copiar convite</button>
-    Espectadores: <strong id="count">0</strong>
-  </p>
-</div>
-
-<div class="panel">
-  <h2>Assistir transmissão</h2>
-  <div class="controls">
-    <input id="room" placeholder="Código da sala">
-    <button id="watch">Conectar</button>
-    <button id="full">Tela cheia</button>
-  </div>
-</div>
-
-<div class="panel">
-  <p id="status">Aguardando conexão...</p>
-  <video id="video" autoplay playsinline controls></video>
-</div>
-</main>
-
+</main><div id="toast" class="toast" role="status"></div>
 <script>
-const $ = id => document.getElementById(id);
-const video = $("video");
-
-let peer = null;
-let stream = null;
-let calls = new Map();
-let viewerCall = null;
-let connection = null;
-
-function status(message) {
-  $("status").textContent = message;
-}
-
-function updateCount() {
-  $("count").textContent = calls.size;
-}
-
-function reset() {
-  if (viewerCall) viewerCall.close();
-  if (connection) connection.close();
-
-  for (const call of calls.values()) {
-    call.close();
-  }
-
-  calls.clear();
-
-  if (peer) peer.destroy();
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-  }
-
-  peer = null;
-  stream = null;
-  viewerCall = null;
-  connection = null;
-
-  video.srcObject = null;
-  $("invite").value = "";
-  $("start").disabled = false;
-  $("watch").disabled = false;
-  $("stop").disabled = true;
-
-  updateCount();
-}
-
-function createPeer(id) {
-  const options = {
-    debug: 1,
-    config: {
-      iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" }
-      ]
-    }
-  };
-
-  const p = id ? new Peer(id, options) : new Peer(options);
-
-  p.on("error", error => {
-    status("Erro: " + error.message);
-  });
-
-  return p;
-}
-
-$("start").onclick = async () => {
-  reset();
-
-  $("start").disabled = true;
-  $("watch").disabled = true;
-
-  try {
-    const height = Number($("resolution").value);
-    const fps = Number($("fps").value);
-
-    stream = await navigator.mediaDevices.getDisplayMedia({
-      video: {
-        height: { ideal: height },
-        frameRate: { ideal: fps }
-      },
-      audio: $("audio").checked
-    });
-
-    video.muted = true;
-    video.srcObject = stream;
-
-    const roomId = crypto.randomUUID().replaceAll("-", "");
-    peer = createPeer(roomId);
-
-    peer.on("open", id => {
-      const url = new URL(location.href);
-      url.searchParams.set("room", id);
-
-      $("invite").value = url.toString();
-      $("room").value = id;
-      $("stop").disabled = false;
-
-      status("Transmitindo. Compartilhe o link.");
-    });
-
-    peer.on("connection", conn => {
-      conn.on("data", message => {
-        if (message !== "watch" || !stream) return;
-        if (calls.has(conn.peer)) return;
-
-        const call = peer.call(conn.peer, stream);
-        calls.set(conn.peer, call);
-        updateCount();
-
-        const remove = () => {
-          if (calls.get(conn.peer) === call) {
-            calls.delete(conn.peer);
-            updateCount();
-          }
-        };
-
-        call.on("close", remove);
-        call.on("error", remove);
-
-        conn.on("close", () => {
-          call.close();
-          remove();
-        });
-      });
-    });
-
-    stream.getVideoTracks()[0].onended = () => {
-      reset();
-      status("Transmissão encerrada.");
-    };
-
-  } catch (error) {
-    reset();
-    status("Não foi possível transmitir: " + error.message);
-  }
-};
-
-$("watch").onclick = () => {
-  const room = $("room").value.trim();
-  if (!room) {
-    status("Informe o código da sala.");
-    return;
-  }
-
-  reset();
-
-  $("start").disabled = true;
-  $("watch").disabled = true;
-  $("stop").disabled = false;
-
-  video.muted = false;
-  peer = createPeer();
-
-  status("Conectando à transmissão...");
-
-  peer.on("call", call => {
-    if (call.peer !== room) {
-      call.close();
-      return;
-    }
-
-    viewerCall = call;
-    call.answer();
-
-    call.on("stream", remoteStream => {
-      video.srcObject = remoteStream;
-      video.play().catch(() => {
-        status("Conectado. Pressione play para assistir.");
-      });
-      status("Conectado via WebRTC.");
-    });
-
-    call.on("close", () => {
-      reset();
-      status("Transmissão encerrada.");
-    });
-
-    call.on("error", error => {
-      status("Erro de transmissão: " + error.message);
-    });
-  });
-
-  peer.on("open", () => {
-    connection = peer.connect(room, { reliable: true });
-
-    connection.on("open", () => {
-      connection.send("watch");
-      status("Aguardando vídeo...");
-    });
-
-    connection.on("close", () => {
-      reset();
-      status("Conexão encerrada.");
-    });
-  });
-};
-
-$("stop").onclick = () => {
-  reset();
-  status("Conexão encerrada.");
-};
-
-$("copy").onclick = async () => {
-  if (!$("invite").value) return;
-  try {
-    await navigator.clipboard.writeText($("invite").value);
-    status("Link copiado!");
-  } catch {
-    $("invite").select();
-    status("Selecione e copie o link.");
-  }
-};
-
-$("full").onclick = () => {
-  if (video.requestFullscreen) {
-    video.requestFullscreen().catch(() => {});
-  }
-};
-
-const room = new URLSearchParams(location.search).get("room");
-if (room) {
-  $("room").value = room;
-  status("Sala encontrada. Clique em Conectar.");
-}
-
-window.addEventListener("pagehide", reset);
+(()=>{
+  'use strict';
+  const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const state={peer:null,room:'',peerId:'',name:'',members:new Map(),conns:new Map(),calls:new Map(),streams:new Map(),local:null,primary:null,grid:false,joined:false,seen:new Set()};
+  const roomEl=$('room'), nameEl=$('name');
+  const say=(msg)=>{const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>t.classList.remove('show'),3000)};
+  const setStatus=(s,on=false)=>{$('status').textContent=s;$('status').classList.toggle('online',on)};
+  const cleanRoom=s=>s.trim().toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+  const roomPeerId=(room)=>'sp2p-'+room+'-'+Math.random().toString(36).slice(2,9);
+  function updateControls(){ $('joinBtn').disabled=state.joined;$('leaveBtn').disabled=!state.joined;$('shareBtn').disabled=!state.joined||!!state.local;$('stopBtn').disabled=!state.local;$('shareBtn').textContent=state.local?'Transmitindo':'▣ Compartilhar tela'; }
+  function broadcast(message){for(const c of state.conns.values())if(c.open)try{c.send(message)}catch{}}
+  function announce(){if(!state.joined)return;const m={type:'hello',id:state.peerId,name:state.name,sharing:!!state.local};broadcast(m);}
+  function member(id,info={}){if(!id||id===state.peerId)return;const old=state.members.get(id)||{};state.members.set(id,{...old,...info,id});renderPeople();}
+  function removeMember(id){state.members.delete(id);state.conns.delete(id);const call=state.calls.get(id);if(call){call.close();state.calls.delete(id)}state.streams.delete(id);render();renderPeople()}
+  function renderPeople(){const arr=[...state.members.values()];$('peopleCount').textContent=arr.length+1;$('people').innerHTML=[{id:state.peerId,name:state.name,sharing:!!state.local},...arr].map(p=>`<div class="person"><i class="dot"></i><span>${esc(p.name||'Participante')}</span><span class="tag">${p.sharing?'transmitindo':'assistindo'}${p.id===state.peerId?' · você':''}</span></div>`).join('');}
+  function render(){const screens=[...(state.local?[{id:state.peerId,name:state.name,stream:state.local,local:true}]:[]),...Array.from(state.streams,([id,stream])=>({id,name:state.members.get(id)?.name||'Participante',stream,local:false}))];$('screenCount').textContent=screens.length;$('empty').classList.toggle('hidden',screens.length>0);const wrap=$('screens');wrap.classList.toggle('focused',!state.grid&&!!state.primary&&screens.length>1);wrap.innerHTML=screens.map(s=>{const meta=s.stream.getVideoTracks()[0]?.getSettings?.()||{};const isPrimary=s.id===state.primary;return `<article class="tile ${isPrimary&&!state.grid?'primary':''}" data-id="${esc(s.id)}">${isPrimary&&!state.grid?'<span class="badge">TELA PRINCIPAL</span>':''}<video autoplay playsinline ${s.local?'muted':''}></video><div class="tile-meta"><span class="tile-name">${esc(s.name)}${s.local?' · você':''} <span class="tag">${meta.width&&meta.height?`${meta.width}×${meta.height}`:''}${meta.frameRate?` · ${Math.round(meta.frameRate)} fps`:''}</span></span><span class="tile-buttons">${!s.local?`<label class="tile-name" style="pointer-events:auto;padding:4px 8px">Vol. <input aria-label="Volume de ${esc(s.name)}" class="volume" type="range" min="0" max="1" step=".05" value="1" style="width:70px;vertical-align:middle"></label>`:''}<button class="small secondary make-primary" title="Definir como principal">${isPrimary?'★':'☆'}</button><button class="small secondary fullscreen" title="Tela cheia">⛶</button></span></div></article>`}).join('');wrap.querySelectorAll('.tile').forEach((tile,i)=>{const s=screens[i],v=tile.querySelector('video');v.srcObject=s.stream;tile.querySelector('.make-primary').onclick=()=>{state.primary=s.id;render()};tile.querySelector('.fullscreen').onclick=()=>tile.requestFullscreen?.();tile.querySelector('.volume')?.addEventListener('input',e=>{v.volume=Number(e.target.value)});tile.onclick=e=>{if(!e.target.closest('button,label,input')){state.primary=s.id;render()}}});}
+  function sendTo(c,msg){if(c.open)try{c.send(msg)}catch{}}
+  function handleData(c,msg){if(!msg||typeof msg!=='object')return;if(msg.type==='hello'){member(msg.id,{name:String(msg.name||'Participante').slice(0,32),sharing:!!msg.sharing});sendTo(c,{type:'hello',id:state.peerId,name:state.name,sharing:!!state.local});if(state.local&&msg.id!==state.peerId)callPeer(msg.id);if(msg.sharing&&msg.id!==state.peerId&&!state.calls.has(msg.id))callPeer(msg.id);announce();}else if(msg.type==='bye'){removeMember(msg.id)}else if(msg.type==='sharing'){member(msg.id,{sharing:!!msg.value});if(msg.value&&msg.id!==state.peerId)callPeer(msg.id);if(!msg.value){const call=state.calls.get(msg.id);if(call){call.close();state.calls.delete(msg.id)}state.streams.delete(msg.id);render()}}else if(msg.type==='name'){member(msg.id,{name:String(msg.name||'Participante').slice(0,32)})}}
+  function bindConn(c){const id=c.peer;if(state.conns.has(id)&&state.conns.get(id)!==c)return;state.conns.set(id,c);c.on('open',()=>{member(id,{name:'Conectando…'});sendTo(c,{type:'hello',id:state.peerId,name:state.name,sharing:!!state.local});announce()});c.on('data',msg=>handleData(c,msg));c.on('close',()=>removeMember(id));c.on('error',()=>{});}
+  function callPeer(id){if(!state.peer||!state.local||!id||id===state.peerId||state.calls.has(id))return;let call;try{call=state.peer.call(id,state.local,{metadata:{name:state.name}})}catch{return}if(!call)return;state.calls.set(id,call);call.on('close',()=>{state.calls.delete(id);state.streams.delete(id);render()});call.on('error',()=>{state.calls.delete(id)});}
+  function setupPeer(){return new Promise((resolve,reject)=>{if(typeof Peer==='undefined'){reject(new Error('A biblioteca PeerJS não carregou. Verifique sua conexão e tente novamente.'));return}const peer=new Peer(roomPeerId(state.room),{debug:0});state.peer=peer;let done=false;peer.on('open',id=>{done=true;state.peerId=id;setStatus('Conectado · sala '+state.room,true);resolve()});peer.on('connection',bindConn);peer.on('call',call=>{const id=call.peer;member(id,{name:'Participante'});call.answer();state.calls.set(id,call);call.on('stream',stream=>{state.streams.set(id,stream);member(id,{sharing:true});render()});call.on('close',()=>{state.calls.delete(id);state.streams.delete(id);member(id,{sharing:false});render()});call.on('error',()=>{state.calls.delete(id)})});peer.on('error',err=>{if(!done)reject(err);else{const map={'unavailable-id':'Código de sala já em uso. Tente novamente.',network:'Erro de rede com o servidor de conexão.','server-error':'Servidor de conexão indisponível.','peer-unavailable':'Participante ainda não está disponível.'};say(map[err.type]||('Conexão: '+(err.message||err.type)));}});peer.on('disconnected',()=>setStatus('Reconectando…'));peer.on('close',()=>setStatus('Desconectado'));});}
+  async function join(){if(state.joined)return;state.room=cleanRoom(roomEl.value);if(!state.room){say('Digite um código de sala (letras, números, hífen ou sublinhado).');roomEl.focus();return}roomEl.value=state.room;state.name=nameEl.value.trim().slice(0,32)||'Convidado';nameEl.value=state.name;state.joined=true;updateControls();setStatus('Conectando…');try{await setupPeer();renderPeople()}catch(e){state.joined=false;updateControls();state.peer?.destroy();state.peer=null;setStatus('Desconectado');say(e.message||'Falha ao entrar na sala. O código pode estar ocupado.')}}
+  function leave(){if(!state.joined)return;if(state.local)stopShare();broadcast({type:'bye',id:state.peerId});for(const c of state.conns.values())try{c.close()}catch{}for(const c of state.calls.values())try{c.close()}catch{}state.peer?.destroy();state.peer=null;state.conns.clear();state.calls.clear();state.streams.clear();state.members.clear();state.joined=false;state.primary=null;updateControls();render();renderPeople();setStatus('Desconectado');}
+  async function startShare(){if(!state.joined||state.local)return;const max=Number($('resolution').value),fps=Number($('fps').value);try{const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:fps,max:fps},width:{ideal:max},height:{ideal:Math.round(max*9/16)}},audio:$('audio').checked});state.local=stream;const track=stream.getVideoTracks()[0];track.addEventListener('ended',stopShare,{once:true});state.primary=state.peerId;render();updateControls();announce();broadcast({type:'sharing',id:state.peerId,value:true});for(const id of state.members.keys())callPeer(id);$('myState').textContent='Transmitindo';}catch(e){if(e.name!=='NotAllowedError')say('Não foi possível iniciar: '+(e.message||e.name));}}
+  function stopShare(){if(!state.local)return;const stream=state.local;state.local=null;stream.getTracks().forEach(t=>{try{t.stop()}catch{}});for(const [id,call] of state.calls){if(call.peer!==state.peerId){try{call.close()}catch{}state.calls.delete(id)}}state.primary=null;render();updateControls();announce();broadcast({type:'sharing',id:state.peerId,value:false});$('myState').textContent='Não transmitindo';}
+  $('joinBtn').onclick=join;$('leaveBtn').onclick=leave;$('shareBtn').onclick=startShare;$('stopBtn').onclick=stopShare;$('gridBtn').onclick=()=>{state.grid=!state.grid;state.primary=null;render();$('gridBtn').textContent=state.grid?'▣ Foco':'▦ Grade'};$('focusBtn').onclick=()=>{const screens=[...(state.local?[state.peerId]:[]),...state.streams.keys()];state.primary=screens.find(x=>x!==state.primary)||screens[0]||null;state.grid=false;$('gridBtn').textContent='▦ Grade';render()};roomEl.addEventListener('input',()=>{roomEl.value=roomEl.value.replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,40)});nameEl.addEventListener('change',()=>{state.name=nameEl.value.trim().slice(0,32)||'Convidado';if(state.joined){broadcast({type:'name',id:state.peerId,name:state.name});announce();renderPeople();render()}});roomEl.addEventListener('keydown',e=>{if(e.key==='Enter')join()});nameEl.addEventListener('keydown',e=>{if(e.key==='Enter')roomEl.focus()});window.addEventListener('beforeunload',()=>{if(state.local)state.local.getTracks().forEach(t=>t.stop());state.peer?.destroy()});
+  render();renderPeople();updateControls();
+})();
 </script>
-</body>
-</html>
+
+
+</body></html>
