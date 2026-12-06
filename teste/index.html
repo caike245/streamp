@@ -18,6 +18,7 @@
 <button id="guest" type="button">Entrar</button>
 <p id="status" role="status">Desconectado</p>
 <p id="people">Participantes: 0</p>
+<details id="diag-panel" hidden open><summary>Diagnóstico técnico</summary><pre id="diag-output" style="white-space:pre-wrap"></pre></details>
 <button id="share" type="button" disabled>Compartilhar tela</button>
 <button id="stop" type="button" disabled>Parar compartilhamento</button>
 <section>
@@ -29,6 +30,77 @@
 const $=id=>document.getElementById(id);
 let peer,link,outgoing,incoming,screen,timeout,host=false,active=false;
 const status=value=>$('status').textContent=value;
+const testing=new URLSearchParams(location.search).has('diagnostico');
+let report;
+function renderReport(){
+ if(!report)return;
+ const t=report, yn=v=>v?'sim':'não';
+ const types=x=>[...x].sort().join(', ')||'nenhum';
+ $('diag-output').textContent=[
+  'PeerServer: '+t.signal,
+  'Oferta/resposta: local '+yn(t.localDescription)+' / remota '+yn(t.remoteDescription),
+  'Mensagens ICE recebidas do PeerServer: '+(t.socketSeen?t.messages:'não medidas'),
+  'Rotas locais (tipo/protocolo): '+types(t.local),
+  'Rotas remotas aceitas pelo navegador: '+types(t.remote),
+  'Encontrando rota (ICE): '+t.ice,
+  'Pares testados: '+t.pairs+' | pedidos: '+t.requests+' | respostas: '+t.responses,
+  'Par selecionado: '+t.selected,
+  'Erros de descoberta (STUN/TURN): '+types(t.errors),
+  'Canal de dados aberto: '+yn(t.connected)
+ ].join('\n');
+}
+function beginReport(p){
+ if(!testing)return;
+ $('diag-panel').hidden=false;
+ report={signal:'conectando',socketSeen:!!p.socket?.on,messages:0,localDescription:false,remoteDescription:false,local:new Set(),remote:new Set(),errors:new Set(),ice:'—',pairs:0,requests:0,responses:0,selected:'não',connected:false};
+ const t=report;
+ p.socket?.on?.('message',m=>{
+  if(report===t&&m?.type==='CANDIDATE'){t.messages++;renderReport()}
+ });
+ renderReport()
+}
+function trace(connection){
+ const pc=connection.peerConnection,t=report;if(!pc||!t)return;
+ const candidateTypes=(description,set)=>{
+  for(const m of (description?.sdp||'').matchAll(/^a=candidate:\S+\s+\d+\s+(udp|tcp)\s+[^\r\n]*?\btyp (host|srflx|prflx|relay)\b/gmi)){
+   set.add(m[2].toLowerCase()+'/'+m[1].toLowerCase())
+  }
+ };
+ const sample=async()=>{
+  if(report!==t)return;
+  t.localDescription ||= !!pc.localDescription;t.remoteDescription ||= !!pc.remoteDescription;
+  candidateTypes(pc.localDescription,t.local);candidateTypes(pc.remoteDescription,t.remote);
+  if(pc.iceConnectionState!=='closed')t.ice=pc.iceConnectionState;
+  try{
+   const stats=await pc.getStats();
+   let pairs=0,requests=0,responses=0;
+   stats.forEach(s=>{
+    if(s.type==='candidate-pair'){pairs++;requests+=s.requestsSent||0;responses+=s.responsesReceived||0}
+    if(s.type==='transport'&&s.selectedCandidatePairId){
+     const pair=stats.get(s.selectedCandidatePairId);
+     if(pair){
+      const l=stats.get(pair.localCandidateId),r=stats.get(pair.remoteCandidateId);
+      t.selected=(l?.candidateType||'?')+' → '+(r?.candidateType||'?')
+     }
+    }
+   });
+   t.pairs=Math.max(pairs,t.pairs);t.requests=Math.max(requests,t.requests);t.responses=Math.max(responses,t.responses)
+  }catch{}
+  if(report===t)renderReport()
+ };
+ const events=['signalingstatechange','iceconnectionstatechange','icegatheringstatechange'];
+ events.forEach(k=>pc.addEventListener(k,sample));
+ pc.addEventListener('icecandidateerror',e=>{
+  const label=e.url?.startsWith('stun:')?'STUN':'TURN';
+  if(Number.isInteger(e.errorCode))t.errors.add(label+' '+e.errorCode);
+  if(report===t)renderReport()
+ });
+ const tick=setInterval(()=>{if(report!==t||link!==connection){clearInterval(tick);return}sample()},1250);
+ connection.on('close',()=>clearInterval(tick));
+ connection.on('open',()=>{t.connected=true;sample()});
+ sample()
+}
+if(testing)$('diag-panel').hidden=false;
 function render(){
  const connected=!!link?.open;
  $('people').textContent='Participantes: '+(connected?'2 (anfitrião e convidado)':active?'1 (você)':'0');
@@ -55,7 +127,7 @@ function reset(message){
 }
 function bind(connection){
  if(link&&link!==connection){connection.close();return}
- link=connection;
+ link=connection;trace(connection);
  const expire=()=>{
   if(link!==connection)return;
   link=null;connection.close();stop();clearRemote();
@@ -82,11 +154,11 @@ function start(create){
  host=create;status('Conectando ao PeerJS…');
  let p;
  try{p=create?new Peer(id):new Peer()}catch{status('O navegador não conseguiu iniciar o PeerJS.');return}
- peer=p;render();
+ peer=p;beginReport(p);render();
  timeout=setTimeout(()=>{if(peer===p&&!active)reset('O PeerJS não respondeu.')},16000);
  p.on('open',()=>{
   if(peer!==p)return;
-  clearTimeout(timeout);active=true;render();
+  clearTimeout(timeout);active=true;if(report){report.signal='conectado';renderReport()}render();
   if(create)status('Sala criada. Aguardando convidado.');
   else{
    status('Conectando ao anfitrião…');
