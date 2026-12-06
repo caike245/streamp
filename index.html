@@ -12,7 +12,7 @@
 <div class="workspace"><section id="stage" class="stage"><div class="stage-head"><h2>Telas da sala <span id="screenCount" class="tag">0</span></h2><div class="stage-actions"><button id="gridBtn" class="secondary small">▦ Grade</button><button id="focusBtn" class="secondary small">◫ Principal</button><button id="theaterBtn" class="secondary small">▣ Teatro</button></div></div><div id="screens" class="screen-list"></div><div id="empty" class="empty"><div style="font-size:42px">▣</div><strong>Nenhuma tela ao vivo</strong><p>Entre em uma sala e escolha quais participantes assistir.</p></div></section>
 <aside class="sidebar"><section class="panel"><h2>Sua identidade</h2><div class="field"><label for="name">Nome exibido</label><input id="name" maxlength="32" placeholder="Seu nome"></div><div class="field"><label for="room">Código da sala</label><input id="room" maxlength="40" placeholder="ex.: reuniao-equipe"></div><div class="row"><button id="joinBtn">Criar / entrar</button><button id="leaveBtn" class="secondary" disabled>Sair</button></div><div id="inviteBox" class="hidden"><div class="divider"></div><label class="hint" for="inviteLink">Link para convidar</label><div class="row"><input id="inviteLink" readonly style="flex:1;background:#0b1220;border:1px solid #2e3b54;border-radius:9px;color:#edf3ff;padding:9px;min-width:0"><button id="copyLink" class="secondary">Copiar</button></div></div><div class="divider"></div><div class="row"><button id="shareBtn" disabled>▣ Compartilhar tela</button><button id="stopBtn" class="danger" disabled>Parar</button></div><p id="shareHelp" class="hint"></p><p class="hint">Se o anfitrião sair, um participante restante assume a sala. As telas seguem diretamente entre os dispositivos.</p></section>
 <section class="panel"><h2>Qualidade e áudio</h2><div class="row"><div class="field"><label for="resolution">Resolução</label><select id="resolution"><option value="720">Até 720p</option><option value="1080" selected>Até 1080p</option><option value="1440">Até 1440p</option><option value="2160">Até 4K</option></select></div><div class="field"><label for="fps">FPS</label><select id="fps"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option></select></div></div><div class="field"><label for="audioMode">Som compartilhado</label><select id="audioMode"><option value="none">Sem áudio</option><option value="window">Som da janela escolhida (jogo/app)</option><option value="system" selected>Som do sistema inteiro</option></select></div><p class="hint">Para ouvir o PC, selecione Som do sistema inteiro e marque a opção de áudio na janela do navegador ao escolher a tela. Para reduzir o áudio do Discord, compartilhe a janela do jogo, se o navegador oferecer o som dessa janela.</p><p class="hint">Quem assiste precisa tocar em “Ativar som” na transmissão.</p></section>
-<section class="panel"><h2>Participantes <span id="peopleCount" class="tag">0</span></h2><div id="people" class="people"><span class="hint">Entre em uma sala para ver participantes.</span></div><div class="divider"></div><div class="stats"><span>Suas telas</span><span id="myState">Não transmitindo</span></div></section></aside></div></main><div id="toast" class="toast" role="status"></div>
+<section class="panel"><h2>Participantes <span id="peopleCount" class="tag">0</span></h2><details id="connectionHelp" class="hidden"><summary>Diagnóstico da conexão P2P</summary><p class="hint">Mostra só as etapas da conexão, sem endereços IP.</p><pre id="connectionReport" class="hint" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><div id="people" class="people"><span class="hint">Entre em uma sala para ver participantes.</span></div><div class="divider"></div><div class="stats"><span>Suas telas</span><span id="myState">Não transmitindo</span></div></section></aside></div></main><div id="toast" class="toast" role="status"></div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,10 +49,45 @@ function scheduleHostReconnect(delay){
   connect(hostId())
  },wait)
 }
+const diagEnabled=new URLSearchParams(location.search).has('diagnostico');
+let diagLink=null,diagBroker='aguardando',diagAttempt=0;
+function renderDiagnostics(){
+ if(!diagEnabled)return;
+ const t=diagLink,yesno=x=>x?'sim':'não';
+ $('connectionHelp').classList.remove('hidden');$('connectionHelp').open=true;
+ $('connectionReport').textContent=[
+  'Servidor de sinalização: '+diagBroker,
+  'Tentativa de pareamento: '+(diagAttempt||'—'),
+  'Descrição enviada: '+yesno(t?.local), 'Descrição recebida: '+yesno(t?.remote),
+  'Candidatos locais: '+(t&&[...t.kinds].join(', ')||'nenhum'),
+  'Encontrando rota (ICE): '+(t?.ice||'—'), 'Canal de dados aberto: '+yesno(t?.data),
+  'Entrada confirmada: '+yesno(t?.confirmed)
+ ].join('\n')
+}
+function observeData(c){
+ if(!diagEnabled)return null;
+ const pc=c.peerConnection;if(!pc)return null;
+ const t={kinds:new Set(),local:false,remote:false,ice:'new',data:false,confirmed:false};
+ diagLink=t;diagAttempt++;
+ const refresh=()=>{
+  t.local ||= !!pc.localDescription;t.remote ||= !!pc.remoteDescription;
+  const state=pc.iceConnectionState;
+  if(state!=='closed'||t.ice==='new')t.ice=state;
+  if(diagLink===t)renderDiagnostics()
+ };
+ for(const event of ['iceconnectionstatechange','signalingstatechange','icegatheringstatechange'])pc.addEventListener(event,refresh);
+ pc.addEventListener('icecandidate',e=>{
+  const kind=e.candidate?.type;
+  if(['host','srflx','prflx','relay'].includes(kind))t.kinds.add(kind);
+  refresh()
+ });
+ refresh();return t
+}
 function openData(c){
  const id=c.peer,prior=S.conns.get(id);
  if(prior&&prior!==c){try{c.close()}catch{}return}
  S.conns.set(id,c);
+ const trace=observeData(c);
  let timer=null,handshake=null;
  const clear=()=>{clearTimeout(timer);clearTimeout(handshake)};
  const disconnected=()=>{
@@ -76,6 +111,7 @@ function openData(c){
  c.on('open',()=>{
   if(S.conns.get(id)!==c)return;
   clearTimeout(timer);
+  if(trace){trace.data=true;renderDiagnostics()}
   if(!S.host&&id===hostId()){
    clearHostRetry();S.hostMissing=0;clearRecovery();
    handshake=setTimeout(disconnected,7000);
@@ -89,7 +125,8 @@ function openData(c){
  c.on('data',m=>{
   if(S.conns.get(id)!==c)return;
   if(m?.type==='roster'&&!S.host&&id===hostId()&&Array.isArray(m.members))clearTimeout(handshake);
-  message(c,m)
+  message(c,m);
+  if(trace&&((S.host&&m?.type==='join')||(!S.host&&id===hostId()&&m?.type==='roster'&&S.admitted))){trace.confirmed=true;renderDiagnostics()}
  });
  c.on('close',disconnected);c.on('error',disconnected);
  return disconnected
@@ -164,6 +201,7 @@ function newPeer(id,session){
   };
   p.on('open',x=>{
    if(!current())return;
+   diagBroker='conectado';renderDiagnostics();
    if(opened){clearTimeout(S.signalTimer);S.signalTimer=null;retries=0;scheduleHostReconnect(0);return}
    opened=true;clear();S.id=x;resolve(x)
   });
@@ -174,7 +212,7 @@ function newPeer(id,session){
   p.on('call',call=>{if(current())receiveCall(call);else call.close()});
   p.on('error',e=>{
    if(!current())return;
-   if(!opened){clear();reject(Object.assign(new Error(e.message||e.type),{type:e.type}));return}
+   if(!opened){if(e.type!=='unavailable-id'){diagBroker='falha ao registrar';renderDiagnostics()}clear();reject(Object.assign(new Error(e.message||e.type),{type:e.type}));return}
    if(e.type==='peer-unavailable'&&!S.host&&String(e.message).endsWith(' '+hostId())){
     S.hostMissing++;
     const attempt=S.conns.get(hostId());
@@ -185,6 +223,7 @@ function newPeer(id,session){
   });
   p.on('disconnected',()=>{
    if(!current()||!opened)return;
+   diagBroker='desconectado';renderDiagnostics();
    if(!S.host&&!S.conns.get(hostId())?.open)status('Reconectando ao servidor…');
    retrySignal()
   })
@@ -245,6 +284,7 @@ async function join(){
  if(!S.room)return toast('Digite o código da sala.');
  roomEl.value=S.room;S.name=nameEl.value.trim().slice(0,32)||'Convidado';nameEl.value=S.name;
  const session=++S.session;
+ diagLink=null;diagBroker='conectando';diagAttempt=0;renderDiagnostics();
  S.joined=true;S.leaving=false;S.admitted=false;S.expectedHost=null;S.hostRetries=0;S.hostMissing=0;S.recoveryAttempts=0;update();status('Conectando…');
  $('inviteBox').classList.remove('hidden');$('inviteLink').value='https://caike245.github.io/streamp/?room='+encodeURIComponent(S.room);
  try{
@@ -283,6 +323,6 @@ function leave(){
 
 async function startShare(){if(!S.joined||S.local)return;if(!navigator.mediaDevices?.getDisplayMedia){toast('Este navegador não permite capturar a tela do dispositivo.');return}let n=+$('resolution').value,f=+$('fps').value,mode=$('audioMode').value;try{S.local=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:n},height:{ideal:Math.round(n*9/16)},frameRate:{ideal:f}},audio:mode!=='none',systemAudio:mode==='system'?'include':'exclude',windowAudio:mode==='window'?'window':mode==='none'?'exclude':'system'});S.local.getVideoTracks()[0].addEventListener('ended',stopShare,{once:true});if(mode!=='none'&&!S.local.getAudioTracks().length)toast('A tela foi capturada, mas o navegador não forneceu áudio. Confira a opção de áudio no seletor de tela.');S.primary=S.id;update();draw();$('myState').textContent='Transmitindo';let m={type:'sharing',id:S.id,name:S.name,value:true};broadcast(m);if(S.host)broadcast({type:'presence',...m});for(const id of S.watchers)callPeer(id)}catch(e){if(e.name!=='NotAllowedError')toast(e.message)}}
 function stopShare(){if(!S.local)return;S.local.getTracks().forEach(t=>t.stop());S.local=null;for(const c of S.calls.values()){c.out?.close();c.out=null}let m={type:'sharing',id:S.id,value:false};broadcast(m);if(S.host)broadcast({type:'presence',id:S.id,name:S.name,sharing:false});$('myState').textContent='Não transmitindo';S.primary=null;update();draw();people()}
-document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('is-fullscreen',!!document.fullscreenElement)});$('joinBtn').onclick=join;$('leaveBtn').onclick=leave;$('shareBtn').onclick=startShare;$('stopBtn').onclick=stopShare;$('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText($('inviteLink').value);toast('Link copiado.')}catch{$('inviteLink').select();toast('Copie o link selecionado.')}};$('gridBtn').onclick=()=>{S.grid=!S.grid;S.primary=null;draw();$('gridBtn').textContent=S.grid?'▣ Foco':'▦ Grade'};$('theaterBtn').onclick=()=>{const on=$('stage').classList.toggle('theater');$('theaterBtn').textContent=on?'▣ Sair do teatro':'▣ Teatro'};$('focusBtn').onclick=()=>{let ids=[...(S.local?[S.id]:[]),...S.streams.keys()];S.primary=ids.find(x=>x!==S.primary)||ids[0]||null;S.grid=false;draw()};nameEl.addEventListener('change',()=>{S.name=nameEl.value.trim().slice(0,32)||'Convidado';broadcast({type:'name',id:S.id,name:S.name});people()});roomEl.addEventListener('keydown',e=>{if(e.key==='Enter')join()});window.addEventListener('beforeunload',()=>{if(S.host){const next=[...S.members.keys()].filter(id=>id&&id!==hostId()).sort()[0]||null;broadcast({type:'host-leaving',id:S.id,next})}S.peer?.destroy()});let params=new URLSearchParams(location.search);if(params.has('room'))roomEl.value=params.get('room');if(roomEl.value){$('inviteBox').classList.remove('hidden');$('inviteLink').value='https://caike245.github.io/streamp/?room='+encodeURIComponent(roomEl.value)}if(params.has('room'))setTimeout(join,0);update();people();draw();
+document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('is-fullscreen',!!document.fullscreenElement)});$('joinBtn').onclick=join;$('leaveBtn').onclick=leave;$('shareBtn').onclick=startShare;$('stopBtn').onclick=stopShare;$('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText($('inviteLink').value);toast('Link copiado.')}catch{$('inviteLink').select();toast('Copie o link selecionado.')}};$('gridBtn').onclick=()=>{S.grid=!S.grid;S.primary=null;draw();$('gridBtn').textContent=S.grid?'▣ Foco':'▦ Grade'};$('theaterBtn').onclick=()=>{const on=$('stage').classList.toggle('theater');$('theaterBtn').textContent=on?'▣ Sair do teatro':'▣ Teatro'};$('focusBtn').onclick=()=>{let ids=[...(S.local?[S.id]:[]),...S.streams.keys()];S.primary=ids.find(x=>x!==S.primary)||ids[0]||null;S.grid=false;draw()};nameEl.addEventListener('change',()=>{S.name=nameEl.value.trim().slice(0,32)||'Convidado';broadcast({type:'name',id:S.id,name:S.name});people()});roomEl.addEventListener('keydown',e=>{if(e.key==='Enter')join()});window.addEventListener('beforeunload',()=>{if(S.host){const next=[...S.members.keys()].filter(id=>id&&id!==hostId()).sort()[0]||null;broadcast({type:'host-leaving',id:S.id,next})}S.peer?.destroy()});let params=new URLSearchParams(location.search);if(params.has('room'))roomEl.value=params.get('room');if(roomEl.value){$('inviteBox').classList.remove('hidden');$('inviteLink').value='https://caike245.github.io/streamp/?room='+encodeURIComponent(roomEl.value)}if(params.has('room'))setTimeout(join,0);update();people();draw();renderDiagnostics();
 })();
 </script></body></html>
